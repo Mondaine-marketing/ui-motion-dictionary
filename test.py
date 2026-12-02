@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Playwright 검사: python3 test.py [--cat progress] [--dark] [--noshots] [--file path.html]
+"""Playwright 검사: python3 test.py [--cat progress] [--noshots] [--file path.html]
 - 콘솔 에러/페이지 에러, 데모 개수, 빈 스테이지, 스테이지 밖 넘침, 0.3초 vs 2.2초 화면 변화 여부 검사
-- 스크린샷: shots/<cat>/<id>_a.png (0.3s), _b.png (2.2s)  (--dark 이면 shots_dark/)
+- 스크린샷: shots/<cat>/<id>_a.png (0.3s), _b.png (2.2s)
 """
 import argparse, json, sys, subprocess
 from pathlib import Path
@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).resolve().parent
 ap = argparse.ArgumentParser()
-ap.add_argument('--cat'); ap.add_argument('--dark', action='store_true')
+ap.add_argument('--cat')
 ap.add_argument('--noshots', action='store_true'); ap.add_argument('--file')
 ap.add_argument('--width', type=int, default=1280)
 a = ap.parse_args()
@@ -17,15 +17,15 @@ a = ap.parse_args()
 if a.file:
     target = Path(a.file).resolve()
 else:
-    target = HERE / 'shots' / f"_test_build_{a.cat or 'all'}{'_dark' if a.dark else ''}.html"
+    target = HERE / 'shots' / f"_test_build_{a.cat or 'all'}.html"
     target.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run([sys.executable, str(HERE / 'build.py'), str(target)], check=True, capture_output=True)
 
-shotdir = HERE / ('shots_dark' if a.dark else 'shots')
+shotdir = HERE / 'shots'
 problems = []
 with sync_playwright() as p:
     b = p.chromium.launch()
-    pg = b.new_page(viewport={'width': a.width, 'height': 900}, color_scheme='dark' if a.dark else 'light', device_scale_factor=1)
+    pg = b.new_page(viewport={'width': a.width, 'height': 900}, color_scheme='light', device_scale_factor=1)
     errs = []
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)))
